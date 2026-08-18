@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accessorial Cost Email Generator | MGH Logistics</title>
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- PapaParse CDN for CSV Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <i class="fa-solid fa-ship brand-icon"></i>
+        <div>
+          <h1>Accessorial Cost Email Generator</h1>
+          <p class="subtitle">Convert CSV Logistics Data to Outlook-Ready Email Billing Approvals</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnLoadSample" class="btn btn-secondary">
+          <i class="fa-solid fa-database"></i> Load Sample Data
+        </button>
+        <button id="btnOpenSettings" class="btn btn-outline">
+          <i class="fa-solid fa-gear"></i> Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Upload & File Bar -->
+    <section class="upload-section">
+      <div id="dropzone" class="dropzone">
+        <i class="fa-solid fa-cloud-arrow-up dropzone-icon"></i>
+        <div class="dropzone-text">
+          <strong>Drag & Drop your CSV file here</strong> or 
+          <label for="csvFileInput" class="file-label">Browse File</label>
+          <input type="file" id="csvFileInput" accept=".csv" class="file-input">
+        </div>
+        <span class="file-info" id="fileInfoText">No file uploaded yet. Click "Load Sample Data" to start immediately.</span>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      <!-- Left Panel: Record Browser -->
+      <aside class="sidebar-panel">
+        <div class="panel-header">
+          <h2>Shipments (<span id="recordCount">0</span>)</h2>
+          <div class="view-toggle">
+            <button id="groupByShipper" class="toggle-btn active" title="Group by Shipper">Shipper</button>
+            <button id="groupByContainer" class="toggle-btn" title="Group by Container">Container</button>
+          </div>
+        </div>
+
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass search-icon"></i>
+          <input type="text" id="searchInput" placeholder="Search Shipper, Container, HBL...">
+          <button id="clearSearch" class="clear-search hidden"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div class="filters-row">
+          <select id="filterShipper" class="select-filter">
+            <option value="">All Shippers</option>
+          </select>
+          <select id="filterContainer" class="select-filter">
+            <option value="">All Containers</option>
+          </select>
+        </div>
+
+        <div id="recordList" class="record-list">
+          <div class="empty-state">
+            <i class="fa-solid fa-file-csv"></i>
+            <p>Upload a CSV file or load sample data to generate emails.</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Panel: Email Preview & Actions -->
+      <section class="preview-panel">
+        <div id="previewContainer" class="preview-container hidden">
+          <!-- Toolbar above preview -->
+          <div class="preview-toolbar">
+            <div class="preview-info">
+              <span class="badge badge-primary" id="badgeShipper">Shipper Name</span>
+              <span class="badge badge-secondary" id="badgeContainer">Container No</span>
+              <span class="badge badge-outline" id="badgeHBL">HBL</span>
+            </div>
+            <div class="preview-actions">
+              <button id="btnCopyOutlook" class="btn btn-success btn-lg">
+                <i class="fa-solid fa-copy"></i> Copy for Outlook
+              </button>
+              <button id="btnCopyText" class="btn btn-secondary">
+                <i class="fa-regular fa-file-lines"></i> Copy Plain Text
+              </button>
+              <button id="btnCopySubject" class="btn btn-outline" title="Copy Subject Line">
+                <i class="fa-solid fa-tag"></i> Copy Subject
+              </button>
+              <a id="btnMailto" href="#" class="btn btn-outline" target="_blank" title="Open Default Email Client">
+                <i class="fa-solid fa-envelope-open-text"></i> Open Mail
+              </a>
+            </div>
+          </div>
+
+          <!-- Subject Line Display -->
+          <div class="subject-box">
+            <span class="subject-label">Subject:</span>
+            <input type="text" id="emailSubject" class="subject-input" readonly>
+          </div>
+
+          <!-- Live Email Preview Box -->
+          <div class="email-card">
+            <div class="card-header">
+              <i class="fa-solid fa-eye"></i> Live Email Preview (Formatted Outlook View)
+            </div>
+            <div id="emailPreviewContent" class="email-body-preview">
+              <!-- Rendered Email HTML will be injected here -->
+            </div>
+          </div>
+
+          <!-- Raw HTML Code Inspector (Collapsible) -->
+          <details class="code-inspector">
+            <summary><i class="fa-solid fa-code"></i> View Raw HTML Wording for Copy/Paste</summary>
+            <textarea id="rawHtmlTextarea" readonly></textarea>
+          </details>
+        </div>
+
+        <!-- No Selection State -->
+        <div id="noSelectionState" class="no-selection-state">
+          <i class="fa-solid fa-envelope-open-text"></i>
+          <h3>No Shipment Selected</h3>
+          <p>Select a shipment record from the list on the left to preview and copy the Outlook email format.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-sliders"></i> Email Wording & Free-Time Settings</h3>
+        <button id="btnCloseSettings" class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="settingChassis">Chassis Free Time</label>
+          <input type="text" id="settingChassis" value="3 days free time">
+        </div>
+        <div class="form-group">
+          <label for="settingStorage">Storage Free Time</label>
+          <input type="text" id="settingStorage" value="3 days free time">
+        </div>
+        <div class="form-group">
+          <label for="settingWaiting">Waiting Time Free Allowance</label>
+          <input type="text" id="settingWaiting" value="3 hours free from the appointment time">
+        </div>
+        <div class="form-group">
+          <label for="settingSubjectFormat">Email Subject Template</label>
+          <input type="text" id="settingSubjectFormat" value="Accessorial charges - {CONTAINER} / {SHIPPER}">
+          <small>Variables available: {CONTAINER}, {SHIPPER}, {HBL}, {BILL_NO}</small>
+        </div>
+        <div class="form-group">
+          <label for="settingSalutation">Salutation Header Wording</label>
+          <input type="text" id="settingSalutation" value="Hello Sir,">
+        </div>
+        <div class="form-group">
+          <label for="settingIntroText">Intro Wording</label>
+          <textarea id="settingIntroText" rows="2">Pls find below additional accessorial cost applicable of this shipment, kindly approve to raise bill</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnResetSettings" class="btn btn-outline">Reset Defaults</button>
+        <button id="btnSaveSettings" class="btn btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="toast hidden">
+    <i class="fa-solid fa-circle-check toast-icon"></i>
+    <span id="toastMessage">Copied to clipboard!</span>
+  </div>
+
+  <!-- App Script -->
+  <script src="app.js"></script>
+</body>
+</html>
