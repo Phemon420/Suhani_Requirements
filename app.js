@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Application State
   let shipments = [];
   let selectedShipmentId = null;
-  let groupBy = 'shipper'; // 'shipper' or 'container'
+  let groupBy = 'shipper';
 
   // Default Template Settings
   let settings = {
@@ -13,7 +13,8 @@ document.addEventListener('DOMContentLoaded', () => {
     waiting: '3 hours free from the appointment time',
     subjectFormat: 'Accessorial charges - {CONTAINER} / {SHIPPER}',
     salutation: 'Hello Sir,',
-    introText: 'Pls find below additional accessorial cost applicable of this shipment, kindly approve to raise bill'
+    introText: 'Pls find below additional accessorial cost applicable of this shipment, kindly approve to raise bill',
+    closingNote: 'Please approve the same at your earliest convenience. If we do not receive your approval within 3 days, we will consider it as approved and we will bill the same.'
   };
 
   // DOM Elements
@@ -53,11 +54,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnSaveSettings = document.getElementById('btnSaveSettings');
   const btnResetSettings = document.getElementById('btnResetSettings');
 
-  // Initialize Event Listeners
   initEventListeners();
 
   function initEventListeners() {
-    // File Upload / Drag Drop
     dropzone.addEventListener('dragover', (e) => {
       e.preventDefault();
       dropzone.classList.add('dragover');
@@ -81,10 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    // Sample Data Loader
     btnLoadSample.addEventListener('click', loadSampleData);
 
-    // Search and Filters
     searchInput.addEventListener('input', () => {
       clearSearchBtn.classList.toggle('hidden', searchInput.value === '');
       renderRecordList();
@@ -99,7 +96,6 @@ document.addEventListener('DOMContentLoaded', () => {
     filterShipper.addEventListener('change', renderRecordList);
     filterContainer.addEventListener('change', renderRecordList);
 
-    // Grouping Toggle
     groupByShipperBtn.addEventListener('click', () => {
       groupBy = 'shipper';
       groupByShipperBtn.classList.add('active');
@@ -114,12 +110,10 @@ document.addEventListener('DOMContentLoaded', () => {
       renderRecordList();
     });
 
-    // Copy Buttons
     btnCopyOutlook.addEventListener('click', copyOutlookEmail);
     btnCopyText.addEventListener('click', copyPlainTextEmail);
     btnCopySubject.addEventListener('click', copySubjectLine);
 
-    // Settings Modal Events
     btnOpenSettings.addEventListener('click', () => {
       document.getElementById('settingChassis').value = settings.chassis;
       document.getElementById('settingStorage').value = settings.storage;
@@ -127,6 +121,9 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('settingSubjectFormat').value = settings.subjectFormat;
       document.getElementById('settingSalutation').value = settings.salutation;
       document.getElementById('settingIntroText').value = settings.introText;
+      if (document.getElementById('settingClosingNote')) {
+        document.getElementById('settingClosingNote').value = settings.closingNote;
+      }
       settingsModal.classList.remove('hidden');
     });
 
@@ -141,6 +138,9 @@ document.addEventListener('DOMContentLoaded', () => {
       settings.subjectFormat = document.getElementById('settingSubjectFormat').value.trim();
       settings.salutation = document.getElementById('settingSalutation').value.trim();
       settings.introText = document.getElementById('settingIntroText').value.trim();
+      if (document.getElementById('settingClosingNote')) {
+        settings.closingNote = document.getElementById('settingClosingNote').value.trim();
+      }
       settingsModal.classList.add('hidden');
       showToast('Settings saved successfully!');
       if (selectedShipmentId) {
@@ -155,7 +155,8 @@ document.addEventListener('DOMContentLoaded', () => {
         waiting: '3 hours free from the appointment time',
         subjectFormat: 'Accessorial charges - {CONTAINER} / {SHIPPER}',
         salutation: 'Hello Sir,',
-        introText: 'Pls find below additional accessorial cost applicable of this shipment, kindly approve to raise bill'
+        introText: 'Pls find below additional accessorial cost applicable of this shipment, kindly approve to raise bill',
+        closingNote: 'Please approve the same at your earliest convenience. If we do not receive your approval within 3 days, we will consider it as approved and we will bill the same.'
       };
       document.getElementById('settingChassis').value = settings.chassis;
       document.getElementById('settingStorage').value = settings.storage;
@@ -163,11 +164,13 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('settingSubjectFormat').value = settings.subjectFormat;
       document.getElementById('settingSalutation').value = settings.salutation;
       document.getElementById('settingIntroText').value = settings.introText;
+      if (document.getElementById('settingClosingNote')) {
+        document.getElementById('settingClosingNote').value = settings.closingNote;
+      }
       showToast('Settings reset to defaults.');
     });
   }
 
-  // File Handling
   function handleFileSelect(file) {
     if (!file.name.endsWith('.csv')) {
       alert('Please select a valid .csv file.');
@@ -204,19 +207,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
   }
 
-  // Core Data Processing Engine with Multi-Row Inheritance
   function processCSVData(data) {
     shipments = [];
     let currentContainer = null;
     let recordIndex = 1;
 
     data.forEach(row => {
-      // Clean and extract row values
       const containerNo = getFieldValue(row, ['Container no', 'Container', 'Container No']);
       const shipper = getFieldValue(row, ['Shipper', 'SHIPPER']);
       const hbl = getFieldValue(row, ['HBL', 'Hbl']);
 
-      // If this row specifies a new Container, update container-level state
       if (containerNo) {
         currentContainer = {
           billNo: getFieldValue(row, ['Bill no', 'Bill No']),
@@ -237,10 +237,8 @@ document.addEventListener('DOMContentLoaded', () => {
         };
       }
 
-      // If shipper or HBL is present on this row, construct a shipment allocation record
       if (shipper || hbl) {
         if (!currentContainer) {
-          // Fallback if row appears before a container header row
           currentContainer = {
             billNo: '', date: '', containerNo: 'UNKNOWN', mbl: '',
             waiting: '$0', chassis: '$0', storage: '$0', linerDetention: '$0',
@@ -254,7 +252,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         shipments.push({
           id: `ship_${recordIndex++}`,
-          // Container attributes (inherited)
           containerNo: currentContainer.containerNo,
           waiting: currentContainer.waiting,
           chassis: currentContainer.chassis,
@@ -267,8 +264,6 @@ document.addEventListener('DOMContentLoaded', () => {
           perCbmCharge: currentContainer.perCbmCharge,
           ata: getFieldValue(row, ['ATA']) || currentContainer.ata,
           podScheduled: getFieldValue(row, ['POD SCHEDULED', 'POD Scheduled']) || currentContainer.podScheduled,
-
-          // Shipper attributes
           shipper: shipper || 'Console',
           hbl: hbl || 'Console',
           cbm: cbm,
@@ -283,7 +278,6 @@ document.addEventListener('DOMContentLoaded', () => {
     populateDropdownFilters();
     renderRecordList();
 
-    // Auto-select first shipment if available
     if (shipments.length > 0) {
       selectShipment(shipments[0].id);
     } else {
@@ -291,7 +285,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Utility to search multiple potential field aliases in PapaParse row object
   function getFieldValue(row, fieldAliases) {
     for (let alias of fieldAliases) {
       if (row[alias] !== undefined && row[alias] !== null && row[alias].trim() !== '') {
@@ -301,7 +294,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return '';
   }
 
-  // Clean currency formatting e.g. "$142.5 " -> "$142.5", "210" -> "$210"
   function cleanCurrency(val) {
     if (!val || val === '-' || val === '$0.0') return '$0';
     let cleaned = val.replace(/[\,\s]/g, '').trim();
@@ -313,7 +305,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return cleaned || '$0';
   }
 
-  // Format Dates e.g., "2-Mar-26" -> "2 March", "30-Sep-25" -> "30 September"
   function formatDateString(dateStr) {
     if (!dateStr) return 'N/A';
     const monthNames = {
@@ -322,7 +313,6 @@ document.addEventListener('DOMContentLoaded', () => {
       sep: 'September', oct: 'October', nov: 'November', dec: 'December'
     };
 
-    // Match patterns like "2-Mar-26", "02-Mar", "30-Sep-2025", "2 March"
     const parts = dateStr.split(/[-/\s]+/);
     if (parts.length >= 2) {
       const day = parts[0];
@@ -334,7 +324,6 @@ document.addEventListener('DOMContentLoaded', () => {
     return dateStr;
   }
 
-  // Dropdown options populator
   function populateDropdownFilters() {
     const shippers = [...new Set(shipments.map(s => s.shipper))].sort();
     const containers = [...new Set(shipments.map(s => s.containerNo))].sort();
@@ -346,7 +335,6 @@ document.addEventListener('DOMContentLoaded', () => {
       containers.map(c => `<option value="${c}">${c}</option>`).join('');
   }
 
-  // Render Record List on Left Sidebar
   function renderRecordList() {
     const searchTerm = searchInput.value.toLowerCase().trim();
     const selectedShipper = filterShipper.value;
@@ -390,7 +378,6 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
     `).join('');
 
-    // Attach click listeners to cards
     document.querySelectorAll('.record-card').forEach(card => {
       card.addEventListener('click', () => {
         selectShipment(card.getAttribute('data-id'));
@@ -398,10 +385,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Select Shipment and Update UI
   function selectShipment(id) {
     selectedShipmentId = id;
-    renderRecordList(); // Updates active card state
+    renderRecordList();
     updateEmailPreview();
   }
 
@@ -411,7 +397,6 @@ document.addEventListener('DOMContentLoaded', () => {
     noSelectionState.classList.remove('hidden');
   }
 
-  // Update Email Preview & Raw HTML
   function updateEmailPreview() {
     const shipment = shipments.find(s => s.id === selectedShipmentId);
     if (!shipment) return;
@@ -419,12 +404,10 @@ document.addEventListener('DOMContentLoaded', () => {
     previewContainer.classList.remove('hidden');
     noSelectionState.classList.add('hidden');
 
-    // Update Header Badges
     badgeShipper.textContent = shipment.shipper;
     badgeContainer.textContent = `Cont: ${shipment.containerNo}`;
     badgeHBL.textContent = `HBL: ${shipment.hbl}`;
 
-    // Subject Line
     const subject = settings.subjectFormat
       .replace('{CONTAINER}', shipment.containerNo)
       .replace('{SHIPPER}', shipment.shipper)
@@ -432,46 +415,40 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace('{BILL_NO}', shipment.billNo);
 
     emailSubjectInput.value = subject;
-
-    // Mailto link
     btnMailto.href = `mailto:?subject=${encodeURIComponent(subject)}`;
 
-    // Build Email HTML & Plaintext
     const emailHtml = generateEmailHTML(shipment);
-    const plainText = generateEmailPlainText(shipment);
-
     emailPreviewContent.innerHTML = emailHtml;
     rawHtmlTextarea.value = emailHtml;
   }
 
-  // Generate Email HTML string with inline CSS for Outlook compatibility
   function generateEmailHTML(s) {
     const vesselArrival = formatDateString(s.ata);
     const appointmentDate = formatDateString(s.podScheduled);
 
     return `
-<div style="font-family: Calibri, Arial, sans-serif; font-size: 14px; color: #1f2937; line-height: 1.6; max-width: 750px;">
-  <p style="margin-bottom: 12px;">${settings.salutation}</p>
-  <p style="margin-bottom: 16px;">${settings.introText}</p>
+<div style="font-family: Calibri, Arial, Helvetica, sans-serif; font-size: 14px; color: #000000; line-height: 1.5; max-width: 800px;">
+  <p style="margin-top: 0; margin-bottom: 14px;">${settings.salutation}</p>
+  <p style="margin-top: 0; margin-bottom: 16px;">${settings.introText}</p>
   
   <!-- Table 1: Shipper Allocation Summary -->
-  <table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; border: 1px solid #d1d5db; font-size: 13px; font-family: Calibri, Arial, sans-serif; margin-bottom: 16px;">
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; border: 1px solid #444444; font-size: 13px; font-family: Calibri, Arial, sans-serif; margin-bottom: 16px;">
     <thead>
-      <tr style="background-color: #f3f4f6; color: #111827; text-align: left;">
-        <th style="padding: 8px 12px; border: 1px solid #d1d5db;">Container</th>
-        <th style="padding: 8px 12px; border: 1px solid #d1d5db;">Shipper</th>
-        <th style="padding: 8px 12px; border: 1px solid #d1d5db;">HBL</th>
-        <th style="padding: 8px 12px; border: 1px solid #d1d5db;">CBM</th>
-        <th style="padding: 8px 12px; border: 1px solid #d1d5db;">Total Additional Charge</th>
+      <tr style="background-color: #f2f2f2; color: #000000;">
+        <th style="border: 1px solid #444444; padding: 6px 10px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Container</th>
+        <th style="border: 1px solid #444444; padding: 6px 10px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Shipper</th>
+        <th style="border: 1px solid #444444; padding: 6px 10px; text-align: left; background-color: #f2f2f2; font-weight: bold;">HBL</th>
+        <th style="border: 1px solid #444444; padding: 6px 10px; text-align: left; background-color: #f2f2f2; font-weight: bold;">CBM</th>
+        <th style="border: 1px solid #444444; padding: 6px 10px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Total Additional Charge</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td style="padding: 8px 12px; border: 1px solid #d1d5db;">${s.containerNo}</td>
-        <td style="padding: 8px 12px; border: 1px solid #d1d5db;">${s.shipper}</td>
-        <td style="padding: 8px 12px; border: 1px solid #d1d5db;">${s.hbl}</td>
-        <td style="padding: 8px 12px; border: 1px solid #d1d5db;">${s.cbm}</td>
-        <td style="padding: 8px 12px; border: 1px solid #d1d5db; font-weight: bold; background-color: #ffff00; color: #000000;">${s.payable}</td>
+        <td style="border: 1px solid #444444; padding: 6px 10px;">${s.containerNo}</td>
+        <td style="border: 1px solid #444444; padding: 6px 10px;">${s.shipper}</td>
+        <td style="border: 1px solid #444444; padding: 6px 10px;">${s.hbl}</td>
+        <td style="border: 1px solid #444444; padding: 6px 10px;">${s.cbm}</td>
+        <td style="border: 1px solid #444444; padding: 6px 10px; font-weight: bold; background-color: #ffff00; color: #000000;">${s.payable}</td>
       </tr>
     </tbody>
   </table>
@@ -482,49 +459,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
   <!-- Proportionate Division Explanations -->
   <p style="margin-bottom: 6px;">The additional costs are being divided proportionately:</p>
-  <ul style="margin-top: 0; margin-bottom: 16px; padding-left: 24px;">
-    <li style="margin-bottom: 3px;"><strong>Chassis:</strong> ${settings.chassis}</li>
-    <li style="margin-bottom: 3px;"><strong>Storage:</strong> ${settings.storage}</li>
-    <li style="margin-bottom: 3px;"><strong>Waiting time:</strong> ${settings.waiting}</li>
+  <ul style="margin-top: 0; margin-bottom: 16px; padding-left: 20px;">
+    <li style="margin-bottom: 4px;"><strong>Chassis:</strong> ${settings.chassis}</li>
+    <li style="margin-bottom: 4px;"><strong>Storage:</strong> ${settings.storage}</li>
+    <li style="margin-bottom: 4px;"><strong>Waiting time:</strong> ${settings.waiting}</li>
   </ul>
 
   <!-- Table 2: Container Console Breakdown -->
-  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; border: 1px solid #d1d5db; font-size: 12px; font-family: Calibri, Arial, sans-serif;">
+  <table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; border: 1px solid #444444; font-size: 12px; font-family: Calibri, Arial, sans-serif; margin-bottom: 16px;">
     <thead>
-      <tr style="background-color: #f3f4f6; color: #111827; text-align: left;">
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Container</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Shipper</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">HBL</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">CBM/Container</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Waiting</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Chassis</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Storage</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Liner Detention</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Toll</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Total</th>
-        <th style="padding: 6px 8px; border: 1px solid #d1d5db;">Per CBM</th>
+      <tr style="background-color: #f2f2f2; color: #000000;">
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Container</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Shipper</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">HBL</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">CBM/Container</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Waiting</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Chassis</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Storage</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Liner Detention</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Toll</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Total</th>
+        <th style="border: 1px solid #444444; padding: 6px 8px; text-align: left; background-color: #f2f2f2; font-weight: bold;">Per CBM</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.containerNo}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">Console</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">Console</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.totalCbm}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.waiting}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.chassis}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.storage}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.linerDetention}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.toll}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db; font-weight: bold;">${s.totalCharges}</td>
-        <td style="padding: 6px 8px; border: 1px solid #d1d5db;">${s.perCbmCharge}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.containerNo}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">Console</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">Console</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.totalCbm}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.waiting}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.chassis}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.storage}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.linerDetention}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.toll}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px; font-weight: bold;">${s.totalCharges}</td>
+        <td style="border: 1px solid #444444; padding: 6px 8px;">${s.perCbmCharge}</td>
       </tr>
     </tbody>
   </table>
+
+  <!-- Closing Approval Notice -->
+  <p style="margin-top: 16px; margin-bottom: 8px;">${settings.closingNote}</p>
 </div>`;
   }
 
-  // Generate Plain Text Fallback
   function generateEmailPlainText(s) {
     const vesselArrival = formatDateString(s.ata);
     const appointmentDate = formatDateString(s.podScheduled);
@@ -533,8 +512,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 ${settings.introText}
 
-Container\tShipper\tHBL\tCBM\tTotal Additional Charge
-${s.containerNo}\t${s.shipper}\t${s.hbl}\t${s.cbm}\t${s.payable}
+Container: ${s.containerNo} | Shipper: ${s.shipper} | HBL: ${s.hbl} | CBM: ${s.cbm} | Total Additional Charge: ${s.payable}
 
 Vessel arrival: ${vesselArrival}
 Appointment date: ${appointmentDate}
@@ -544,56 +522,52 @@ The additional costs are being divided proportionately:
 • Storage: ${settings.storage}
 • Waiting time: ${settings.waiting}
 
-Container\tShipper\tHBL\tCBM/Container\tWaiting\tChassis\tStorage\tLiner Detention\tToll\tTotal\tPer CBM
-${s.containerNo}\tConsole\tConsole\t${s.totalCbm}\t${s.waiting}\t${s.chassis}\t${s.storage}\t${s.linerDetention}\t${s.toll}\t${s.totalCharges}\t${s.perCbmCharge}
+Container Breakdown:
+Container: ${s.containerNo}
+Shipper: Console | HBL: Console | CBM/Container: ${s.totalCbm}
+Waiting: ${s.waiting} | Chassis: ${s.chassis} | Storage: ${s.storage} | Liner Detention: ${s.linerDetention} | Toll: ${s.toll} | Total: ${s.totalCharges} | Per CBM: ${s.perCbmCharge}
+
+${settings.closingNote}
 `;
   }
 
-  // Clipboard Operations
-  async function copyOutlookEmail() {
+  function copyOutlookEmail() {
     const shipment = shipments.find(s => s.id === selectedShipmentId);
     if (!shipment) return;
 
-    const htmlContent = generateEmailHTML(shipment);
-    const textContent = generateEmailPlainText(shipment);
-
-    try {
-      if (navigator.clipboard && window.ClipboardItem) {
-        const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
-        const textBlob = new Blob([textContent], { type: 'text/plain' });
-        const clipboardItem = new ClipboardItem({
-          'text/html': htmlBlob,
-          'text/plain': textBlob
-        });
-        await navigator.clipboard.write([clipboardItem]);
-        showToast('Outlook formatted email copied to clipboard! (Ctrl+V in Outlook)');
-      } else {
-        fallbackCopyHtml(htmlContent);
-      }
-    } catch (err) {
-      console.warn('ClipboardItem API error, using DOM selection fallback:', err);
-      fallbackCopyHtml(htmlContent);
-    }
-  }
-
-  function fallbackCopyHtml(htmlContent) {
-    const container = document.createElement('div');
-    container.innerHTML = htmlContent;
-    container.style.position = 'fixed';
-    container.style.pointerEvents = 'none';
-    container.style.opacity = '0';
-    document.body.appendChild(container);
-
-    const range = document.createRange();
-    range.selectNodeContents(container);
+    const previewEl = document.getElementById('emailPreviewContent');
     const selection = window.getSelection();
     selection.removeAllRanges();
+    const range = document.createRange();
+    range.selectNodeContents(previewEl);
     selection.addRange(range);
 
-    document.execCommand('copy');
+    let success = false;
+    try {
+      success = document.execCommand('copy');
+    } catch (e) {
+      console.error('execCommand copy error:', e);
+    }
+    
     selection.removeAllRanges();
-    document.body.removeChild(container);
-    showToast('Copied email to clipboard! (Fallback Mode)');
+
+    if (!success && navigator.clipboard && window.ClipboardItem) {
+      const htmlContent = generateEmailHTML(shipment);
+      const textContent = generateEmailPlainText(shipment);
+      const htmlBlob = new Blob([htmlContent], { type: 'text/html' });
+      const textBlob = new Blob([textContent], { type: 'text/plain' });
+      const item = new ClipboardItem({
+        'text/html': htmlBlob,
+        'text/plain': textBlob
+      });
+      navigator.clipboard.write([item]).then(() => {
+        showToast('Outlook formatted email copied! Paste (Ctrl+V) directly in Outlook.');
+      }).catch(() => {
+        showToast('Copied text to clipboard!');
+      });
+    } else {
+      showToast('Outlook formatted email copied! Paste (Ctrl+V) directly in Outlook.');
+    }
   }
 
   function copyPlainTextEmail() {
@@ -613,7 +587,6 @@ ${s.containerNo}\tConsole\tConsole\t${s.totalCbm}\t${s.waiting}\t${s.chassis}\t$
     });
   }
 
-  // Toast Notification helper
   function showToast(message) {
     const toast = document.getElementById('toast');
     const toastMessage = document.getElementById('toastMessage');
@@ -622,6 +595,6 @@ ${s.containerNo}\tConsole\tConsole\t${s.totalCbm}\t${s.waiting}\t${s.chassis}\t$
 
     setTimeout(() => {
       toast.classList.add('hidden');
-    }, 3000);
+    }, 3500);
   }
 });
